@@ -11,6 +11,7 @@ from src.rate_law_analyzer import RateLawAnalyzer
 from src.system_discovery import discoverNetwork
 from src.timecourse import Timecourse
 from src.cumulative_segment_curve import CumulativeSegmentCurve
+from src.psd_prediction_file_iterator import PSDPredictionFileIterator
 
 IS_PLOT = False
 IS_ALL = False
@@ -300,7 +301,7 @@ if IS_ALL:
 #######################
 # Particular rate law linearization plots
 ######################"
-if True:
+if IS_ALL:
     for model_num in [745, 821]:
         analyzer = RateLawAnalyzer(biomodel_id=model_num)
         analyzer.plotAllRateLawLinearizations(ymax=0.0002)
@@ -308,3 +309,44 @@ if True:
         path = os.path.join(cn.PAPER_DIR, filename)
         plt.savefig(path, bbox_inches="tight", dpi=300)  # type: ignore
         plt.close()
+
+
+#######################
+# Segment length and accuracy CDF
+######################
+
+def _filterDataframe(df: pd.DataFrame, dct: dict) -> pd.DataFrame:
+    """Filters a DataFrame based on the provided dictionary of conditions.
+
+    Args:
+        df (pd.DataFrame): The DataFrame to filter.
+        dct (dict): A dictionary of column-value pairs to filter by.
+
+    Returns:
+        pd.DataFrame: A filtered DataFrame.
+    """
+    try:
+        mask = df[cn.COL_AGGREGATION_TYPE] == cn.COL_AGGREGATION_TYPE_MODEL
+        mask &= df[cn.COL_IS_CHANGEPOINT_REMOVAL] == False
+        result_df = df[mask]
+        result_df = result_df[ [cn.COL_MAX_CHANGEPOINT, cn.COL_P50]]
+        return result_df
+    except Exception as e:
+        raise ValueError(f"Error filtering DataFrame for {dct}: {e}")
+if True:
+    filtered_df = PSDPredictionFileIterator.query(is_guard_filename=True,
+            dataframe_filter=_filterDataframe, is_pkl= True)
+    max_changepoints = sorted(filtered_df[cn.COL_MAX_CHANGEPOINT].unique())
+    for max_changepoint in max_changepoints:
+        mask = filtered_df[cn.COL_MAX_CHANGEPOINT] == max_changepoint
+        values = np.sort(filtered_df[mask][cn.COL_P50].to_numpy())
+        _ = Score.plotCDFArray(values, is_plot=True)
+    legend = [f"{max_changepoint + 1} segments" for max_changepoint in max_changepoints]
+    legend[0] = "1 segment"
+    plt.legend(legend)
+    plt.ylabel("fraction of models")
+    plt.xlabel("model accuracy")
+    filename = "piecewise_prediction_accuracy_cdf.pdf"
+    path = os.path.join(cn.PAPER_DIR, filename)
+    plt.savefig(path, bbox_inches="tight", dpi=300)  # type: ignore
+    plt.close()
