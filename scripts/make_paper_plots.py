@@ -1,17 +1,16 @@
 '''Creates the plots used in the paper.'''
 
-from src.biomodels_iterator import BiomodelsIterator
 import src.constants as cn
 from src.model import Model
-from src.perturbation_analyzer import PerturbationAnalyzer
-from src.piecewise_system_discovery import PiecewiseSystemDiscovery
 from src.psd_analyzer import PSDAnalyzer
 from src.score import Score
 from src.rate_law_analyzer import RateLawAnalyzer
 from src.system_discovery import discoverNetwork
+from src.piecewise_system_discovery import PiecewiseSystemDiscovery
 from src.timecourse import Timecourse
 from src.cumulative_segment_curve import CumulativeSegmentCurve
 from src.psd_prediction_file_iterator import PSDPredictionFileIterator
+from src.timecourse_iterator import TimecourseIterator
 
 IS_PLOT = False
 IS_ALL = False
@@ -314,7 +313,6 @@ if IS_ALL:
 #######################
 # Segment length and accuracy CDF
 ######################
-
 def _filterDataframe(df: pd.DataFrame, dct: dict) -> pd.DataFrame:
     """Filters a DataFrame based on the provided dictionary of conditions.
 
@@ -333,7 +331,7 @@ def _filterDataframe(df: pd.DataFrame, dct: dict) -> pd.DataFrame:
         return result_df
     except Exception as e:
         raise ValueError(f"Error filtering DataFrame for {dct}: {e}")
-if True:
+if IS_ALL:
     filtered_df = PSDPredictionFileIterator.query(is_guard_filename=True,
             dataframe_filter=_filterDataframe, is_pkl= True)
     max_changepoints = sorted(filtered_df[cn.COL_MAX_CHANGEPOINT].unique())
@@ -347,6 +345,53 @@ if True:
     plt.ylabel("fraction of models")
     plt.xlabel("model accuracy")
     filename = "piecewise_prediction_accuracy_cdf.pdf"
+    path = os.path.join(cn.PAPER_DIR, filename)
+    plt.savefig(path, bbox_inches="tight", dpi=300)  # type: ignore
+    plt.close()
+
+
+#######################
+# Figures used to explain accuracy metrics
+######################
+def _filterDataframe2(df: pd.DataFrame, dct: dict) -> pd.DataFrame:
+    """Filters a DataFrame based on the provided dictionary of conditions.
+
+    Args:
+        df (pd.DataFrame): The DataFrame to filter.
+        dct (dict): A dictionary of column-value pairs to filter by.
+
+    Returns:
+        pd.DataFrame: A filtered DataFrame.
+    """
+    try:
+        mask = df[cn.COL_AGGREGATION_TYPE] != cn.COL_AGGREGATION_TYPE_MODEL
+        mask &= df[cn.COL_IS_CHANGEPOINT_REMOVAL] == True
+        mask &= df[cn.COL_SYSTEM_ID] == model_name
+        mask &= df[cn.COL_FILENAME] == best_model_ser[cn.COL_FILENAME]  # type: ignore
+        result_df = df[mask]
+        return result_df
+    except Exception as e:
+        raise ValueError(f"Error filtering DataFrame for {dct}: {e}")
+if True:
+    # initialize
+    model_name = "BIOMD0000000830"
+    timecourse = TimecourseIterator.getTimecourse(model_id=model_name)
+    psd_analyzer = PSDAnalyzer(model_name,
+                    timecourse_df=timecourse.timecourse_df)
+    psd = psd_analyzer.makeBestPSD()
+    # Plot the timecourse of a single species
+    po = psd.plotPiecewise(num_true_point=60, suptitle=f"", is_changepoint_plot=False,
+            species_names=["s4"]
+            )
+    po.ax.set_ylim([0, 1.5]) # type: ignore
+    po.ax.set_title("") # type: ignore
+    #  Find the error distribution
+    true_arr = po.true_df["s4"].to_numpy() # type: ignore
+    pred_arr = po.pred_df["s4"].to_numpy() # type: ignore
+    accuracy_arr = 1 - np.abs(pred_arr - true_arr) / true_arr
+    percentile_dct = {p: np.percentile(accuracy_arr, p) for p in [10, 20, 50, 90]}
+    print(f"Percentiles: {percentile_dct}")
+    filename = "piecewise_prediction_accuracy_830_s4.pdf"
     path = os.path.join(cn.PAPER_DIR, filename)
     plt.savefig(path, bbox_inches="tight", dpi=300)  # type: ignore
     plt.close()

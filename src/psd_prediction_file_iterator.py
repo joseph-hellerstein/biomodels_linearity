@@ -232,8 +232,8 @@ class PSDPredictionFileIterator:
             if is_model:
                 # Filter for model-level aggregation
                 df = df[df[cn.COL_AGGREGATION_TYPE] == cn.COL_AGGREGATION_TYPE_MODEL]
+            df[cn.COL_FILENAME] = item.filename  # Add the source filename
             filtered_df = dataframe_filter(df, dct)
-            filtered_df[cn.COL_FILENAME] = item.filename  # Add the source filename
             dfs.append(filtered_df)
         if not dfs:
             return pd.DataFrame()

@@ -32,13 +32,18 @@ ChangepointLookupResult = collections.namedtuple("ChangepointLookupResult",
 
 class ExtendedPlotOptions(PlotOptions):
     def __init__(self, num_changepoint: int, auc : float,
-            baseline_accuracy: float, psd_accuracy: float, psd: 'PiecewiseSystemDiscovery', **kwargs):
+            baseline_accuracy: float, psd_accuracy: float, psd: 'PiecewiseSystemDiscovery', 
+            true_df: Optional[pd.DataFrame] = None,
+            pred_df: Optional[pd.DataFrame] = None,
+            **kwargs):
         super().__init__(**kwargs)
         self.num_changepoint = num_changepoint
         self.auc = auc
         self.baseline_accuracy = baseline_accuracy
         self.psd_accuracy = psd_accuracy
         self.psd = psd
+        self.true_df = true_df
+        self.pred_df = pred_df
 
     @classmethod
     def makeFromPlotOptions(cls, num_changepoint: int, auc: float, 
@@ -824,11 +829,13 @@ class PiecewiseSystemDiscovery(object):
         ##
         if species_names is None:
             species_names = self.species_names
+        species_names = cast(List[str], species_names)
         self._requireFitted()
         figsize: tuple[float, float] = plt_kwargs.pop("figsize", (10, 8))
 
         time_arr = self.training_df.index.to_numpy(dtype=float)
-        actual_arr = self.training_df.to_numpy(dtype=float)
+        true_df = self.training_df[species_names]
+        actual_arr = true_df.to_numpy(dtype=float)
         if num_true_point < 0 or num_true_point >= len(time_arr):
             num_true_point = len(time_arr)
         num_skip = max(1, len(time_arr) // num_true_point)
@@ -920,7 +927,10 @@ class PiecewiseSystemDiscovery(object):
                     vlines=change_point_times,
                     auc=self.nl_curve.auc, **plt_kwargs)
         extended_plot_options = ExtendedPlotOptions.makeFromPlotOptions(self.num_changepoint, self.nl_curve.auc, 
-                cast(float, sys_disc_score), cast(float, psd_score), self, extended_plot_options)
+                cast(float, sys_disc_score), cast(float, psd_score), self, extended_plot_options,
+                )
+        extended_plot_options.true_df = true_df
+        extended_plot_options.pred_df = self.baseline_pred_df[species_names]  # type: ignore
         fig.tight_layout()
         return extended_plot_options
 
