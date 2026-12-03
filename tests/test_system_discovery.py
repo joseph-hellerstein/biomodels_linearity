@@ -1405,15 +1405,16 @@ def _make_biomodel_229_timecourse_df(n_points: int = NUM_POINT) -> pd.DataFrame:
 
 
 @unittest.skipUnless(
-    _HAS_BIOMODELS_229 and not IGNORE_TESTS_BM,
+    _HAS_BIOMODELS_229 and (not IGNORE_TESTS_BM),
     "BioModels 229 data directory not found or tests are disabled",
 )
 class TestPlotResultBioModels229(unittest.TestCase):
-    """Tests for SystemDiscovery.plotResult using real BioModels model 229 (Stricker et al. 2008)."""
+    """Tests for SystemDiscovery.plotResult using real BioModels model 229."""
 
     model_num: int = 229
-    result = Simulator.simulateBiomodel(model_num)
-    SPECIES_NAMES = result.timecourse_df.columns.to_list()
+    if _HAS_BIOMODELS_229:
+        result = Simulator.simulateBiomodel(model_num)
+        SPECIES_NAMES = result.timecourse_df.columns.to_list()
 
     def test_plot_result_returns_figure(self) -> None:
         """plotResult returns a Figure object for BIOMD0000000229."""
@@ -1434,7 +1435,6 @@ class TestPlotResultBioModels229(unittest.TestCase):
         disc = SystemDiscovery(df, coefficient_threshold=0.01, alpha=0.05, is_normalize=False)
         disc.fit()
         fig = disc.plotResult(is_plot=IS_PLOT)
-        # BIOMD0000000229 has 3 species (R, B, C), so expect 3 axes with titles
         axes = fig.get_axes()
         titled_axes = [ax for ax in axes if ax.get_title()]
         self.assertEqual(len(titled_axes), disc.num_species)
@@ -1488,7 +1488,7 @@ class TestPlotResultBioModels229(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------
-# analyzePerturbations tests using BioModels 229 (Stricker et al. feedback oscillator)
+# analyzePerturbations tests using BioModels 229
 # ---------------------------------------------------------------------------
 
 
