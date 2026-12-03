@@ -413,7 +413,7 @@ class TestChangepointSpecification(unittest.TestCase):
 
     def test_specify_changepoints(self) -> None:
         """Specifying changepoints should retain them after fit."""
-        model_num = 548
+        model_num = 229
         model = Model.makeBiomodel(model_num=model_num)
         timecourse = Timecourse(model, num_point =1000)
         df = timecourse.timecourse_df
@@ -426,7 +426,7 @@ class TestChangepointSpecification(unittest.TestCase):
 
     def test_no_removal(self) -> None:
         """Specifying changepoints should retain them after fit."""
-        model_num = 548
+        model_num = 229
         model = Model.makeBiomodel(model_num=model_num)
         timecourse = Timecourse(model, num_point =1000)
         df = timecourse.timecourse_df

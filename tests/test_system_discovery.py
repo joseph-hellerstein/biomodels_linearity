@@ -5,6 +5,7 @@ from src.perturbation_analyzer import PerturbationAnalyzer  # type: ignore
 import src.constants as cn  # type: ignore
 from src.timecourse_iterator import TimecourseIterator  # type: ignore
 from src.model import Model  # type: ignore
+from src.simulator import Simulator  # type: ignore
 
 import os
 import sys
@@ -1387,35 +1388,38 @@ class TestGetScoreAggregatedBySpecies(unittest.TestCase):
 
 
 IGNORE_TESTS_BM = False
-_HAS_BIOMODELS_551 = os.path.isdir(cn.BIOMODELS_DIR) and os.path.isdir(
-    os.path.join(cn.BIOMODELS_DIR, "BIOMD0000000551")
+_HAS_BIOMODELS_229 = os.path.isdir(cn.BIOMODELS_DIR) and os.path.isdir(
+    os.path.join(cn.BIOMODELS_DIR, "BIOMD0000000229")
 )
 
 
-def _make_biomodel_551_timecourse_df(n_points: int = NUM_POINT) -> pd.DataFrame:
-    """Load and simulate BioModels model BIOMD0000000551, returning its timecourse DataFrame."""
+def _make_biomodel_229_timecourse_df(n_points: int = NUM_POINT) -> pd.DataFrame:
+    """Load and simulate BioModels model BIOMD0000000229, returning its timecourse DataFrame."""
+    """Load and simulate BioModels model BIOMD0000000229, returning its timecourse DataFrame."""
     from src.model import Model  # type: ignore
     from src.timecourse import Timecourse  # type: ignore
 
-    model = Model.makeBiomodel("BIOMD0000000551")
+    model = Model.makeBiomodel("BIOMD0000000229")
     tc = Timecourse(model=model, num_point=n_points)
     return tc.timecourse_df
 
 
 @unittest.skipUnless(
-    _HAS_BIOMODELS_551 and not IGNORE_TESTS_BM,
-    "BioModels 551 data directory not found or tests are disabled",
+    _HAS_BIOMODELS_229 and not IGNORE_TESTS_BM,
+    "BioModels 229 data directory not found or tests are disabled",
 )
-class TestPlotResultBioModels551(unittest.TestCase):
-    """Tests for SystemDiscovery.plotResult using real BioModels model 551 (Stricker et al. 2008)."""
+class TestPlotResultBioModels229(unittest.TestCase):
+    """Tests for SystemDiscovery.plotResult using real BioModels model 229 (Stricker et al. 2008)."""
 
-    SPECIES_NAMES = ["C", "P", "l"]
+    model_num: int = 229
+    result = Simulator.simulateBiomodel(model_num)
+    SPECIES_NAMES = result.timecourse_df.columns.to_list()
 
     def test_plot_result_returns_figure(self) -> None:
-        """plotResult returns a Figure object for BIOMD0000000551."""
+        """plotResult returns a Figure object for BIOMD0000000229."""
         if IGNORE_TESTS:
             return
-        df = _make_biomodel_551_timecourse_df(n_points=NUM_POINT)
+        df = _make_biomodel_229_timecourse_df(n_points=NUM_POINT)
         disc = SystemDiscovery(df, coefficient_threshold=0.01, alpha=0.05, is_normalize=False)
         disc.fit()
         fig = disc.plotResult(is_plot=IS_PLOT)
@@ -1423,14 +1427,14 @@ class TestPlotResultBioModels551(unittest.TestCase):
         plt.close(fig)
 
     def test_plot_result_species_count_matches(self) -> None:
-        """plotResult creates one subplot per species for BIOMD0000000551."""
+        """plotResult creates one subplot per species for BIOMD0000000229."""
         if IGNORE_TESTS:
             return
-        df = _make_biomodel_551_timecourse_df(n_points=NUM_POINT)
+        df = _make_biomodel_229_timecourse_df(n_points=NUM_POINT)
         disc = SystemDiscovery(df, coefficient_threshold=0.01, alpha=0.05, is_normalize=False)
         disc.fit()
         fig = disc.plotResult(is_plot=IS_PLOT)
-        # BIOMD0000000551 has 3 species (R, B, C), so expect 3 axes with titles
+        # BIOMD0000000229 has 3 species (R, B, C), so expect 3 axes with titles
         axes = fig.get_axes()
         titled_axes = [ax for ax in axes if ax.get_title()]
         self.assertEqual(len(titled_axes), disc.num_species)
@@ -1440,7 +1444,7 @@ class TestPlotResultBioModels551(unittest.TestCase):
         """plotResult subplot titles contain the expected species names R, B, C."""
         if IGNORE_TESTS:
             return
-        df = _make_biomodel_551_timecourse_df(n_points=NUM_POINT)
+        df = _make_biomodel_229_timecourse_df(n_points=NUM_POINT)
         disc = SystemDiscovery(df, coefficient_threshold=0.01, alpha=0.05, is_normalize=False)
         disc.fit()
         fig = disc.plotResult(is_plot=IS_PLOT)
@@ -1450,10 +1454,10 @@ class TestPlotResultBioModels551(unittest.TestCase):
         plt.close(fig)
 
     def test_fit_produces_equations(self) -> None:
-        """SystemDiscovery.fit() produces equations for all BIOMD0000000551 species."""
+        """SystemDiscovery.fit() produces equations for all BIOMD0000000229 species."""
         if IGNORE_TESTS:
             return
-        df = _make_biomodel_551_timecourse_df(n_points=NUM_POINT)
+        df = _make_biomodel_229_timecourse_df(n_points=NUM_POINT)
         disc = SystemDiscovery(df, coefficient_threshold=0.01, alpha=0.05, is_normalize=False)
         disc.fit()
         eqs = disc.getEquations()
@@ -1465,7 +1469,7 @@ class TestPlotResultBioModels551(unittest.TestCase):
         """predict() returns a DataFrame with correct species columns."""
         if IGNORE_TESTS:
             return
-        df = _make_biomodel_551_timecourse_df(n_points=NUM_POINT)
+        df = _make_biomodel_229_timecourse_df(n_points=NUM_POINT)
         disc = SystemDiscovery(df, coefficient_threshold=0.01, alpha=0.05, is_normalize=False)
         disc.fit()
         result = disc.predict()
@@ -1475,7 +1479,7 @@ class TestPlotResultBioModels551(unittest.TestCase):
         """getScoreDetails() returns a DataFrame with correct columns."""
         if IGNORE_TESTS:
             return
-        df = _make_biomodel_551_timecourse_df(n_points=NUM_POINT)
+        df = _make_biomodel_229_timecourse_df(n_points=NUM_POINT)
         disc = SystemDiscovery(df, coefficient_threshold=0.01, alpha=0.05, is_normalize=False)
         disc.fit()
         result = disc.getScoreDetails(score_type="timecourse")
@@ -1484,29 +1488,29 @@ class TestPlotResultBioModels551(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------
-# analyzePerturbations tests using BioModels 551 (Stricker et al. feedback oscillator)
+# analyzePerturbations tests using BioModels 229 (Stricker et al. feedback oscillator)
 # ---------------------------------------------------------------------------
 
 
 _IGNORE_TESTS_AP = False
-_HAS_BIOMODELS_551_AP = os.path.isdir(cn.BIOMODELS_DIR) and os.path.isdir(
-    os.path.join(cn.BIOMODELS_DIR, "BIOMD0000000551")
+_HAS_BIOMODELS_229_AP = os.path.isdir(cn.BIOMODELS_DIR) and os.path.isdir(
+    os.path.join(cn.BIOMODELS_DIR, "BIOMD0000000229")
 )
 
 
-def _make_biomodel_551_model():
-    """Load BioModels model BIOMD0000000551."""
+def _make_biomodel_229_model():
+    """Load BioModels model BIOMD0000000229."""
     from src.model import Model  # type: ignore
 
-    return Model.makeBiomodel("BIOMD0000000551")
+    return Model.makeBiomodel("BIOMD0000000229")
 
 
 @unittest.skipUnless(
-    _HAS_BIOMODELS_551_AP and not _IGNORE_TESTS_AP,
-    "BioModels 551 data directory not found or tests are disabled",
+    _HAS_BIOMODELS_229_AP and not _IGNORE_TESTS_AP,
+    "BioModels 229 data directory not found or tests are disabled",
 )
 class TestAnalyzePerturbations(unittest.TestCase):
-    """Tests for PerturbationAnalyzer.analyze_perturbations using real BioModels model 551."""
+    """Tests for PerturbationAnalyzer.analyze_perturbations using real BioModels model 229."""
 
     DEFAULT_PERTURBATIONS = [-0.05, 0.0, 0.05]
 
@@ -1517,7 +1521,7 @@ class TestAnalyzePerturbations(unittest.TestCase):
         matplotlib.use("Agg", force=True)
 
     def _run_analyze(self, **kwargs) -> pd.DataFrame:
-        model = _make_biomodel_551_model()
+        model = _make_biomodel_229_model()
         from src.timecourse import Timecourse  # type: ignore
 
         tc = Timecourse(model=model, num_point=200)
@@ -1580,7 +1584,7 @@ class TestAnalyzePerturbations(unittest.TestCase):
         result = self._run_analyze()
         agg_types = set(result[cn.COL_AGGREGATION_TYPE].tolist())
         self.assertIn(cn.COL_AGGREGATION_TYPE_MODEL, agg_types)
-        # At least one species-level row must be present (model 551 has multiple species).
+        # At least one species-level row must be present (model 229 has multiple species).
         species_agg = agg_types - {cn.COL_AGGREGATION_TYPE_MODEL}
         self.assertGreater(len(species_agg), 0)
 

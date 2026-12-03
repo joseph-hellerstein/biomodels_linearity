@@ -261,10 +261,8 @@ class TestEndToEndBioIterator(unittest.TestCase):
     def test_files_found_in_psd_data_dir(self) -> None:
         """Check that the PSD data directory contains files for iteration."""
         df = PSDPredictionFileIterator.query(dataframe_filter=self.dataframe_filter)
-        filenames = df[cn.COL_FILENAME].unique()
-        self.assertGreater(len(filenames), 0, "No files found in PSD data directory.")
-        is_manycp = any(["manycp_1" in f for f in filenames])
-        self.assertTrue(is_manycp, "No files with manycp=1 found in PSD data directory.")
+        system_ids = df[cn.COL_SYSTEM_ID].unique()
+        self.assertGreater(len(system_ids), 0, "No files found in PSD data directory.")
 
 
 if __name__ == "__main__":

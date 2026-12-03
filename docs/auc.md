@@ -1,4 +1,4 @@
-# Metrics for Assessing Nonlinearity
+# Area Under the Cumulative Segment Curve (AUC)
 
 This writeup describes a new metric for quantifying nonlinearity of a timecourse.
 
@@ -14,7 +14,9 @@ Let $\alpha$ denote the **area under the (segment) curve (AUC)**. This is calcul
 
 ### Extreme values
 
-If $M = 1$ (one segment), then AUC = 0, and if $M = N$, then AUC = 1.
+If $M = 1$ (one segment), then AUC = 0.
+
+If $M = N$, then AUC = 1.
 
 ### AUC increases if a segment is partitioned
 
@@ -39,7 +41,7 @@ So, $\alpha^{\prime} > \alpha$.
 
 ### Extreme Segment Configurations
 
-We find the segment configurations that minimize and maximize $\alpha$.
+For a fixed number of segments $M$, we find the segment configurations that minimize and maximize $\alpha$.
 
 ### Upper Bound
 
@@ -62,8 +64,35 @@ Note that $lim_{M \rightarrow \infty} \psi_H(s) = 1$
 That is, a segment configuration that maximizes AUC has $M$ segments of equal size.
 
 ### Lower Bound
-For the lower bound, we again consider $M$ segments. Here, $(M - 1)$ are small and the last one is large. That is,
+We begin with a lemma.
+
+Lemma:
+Let ${\bf s} = s_1, \cdots, s_M$ in which segments are sorted in ascending order.
+Let $s_n$ be a segment greater than the minimum segment size,
+$s^{\star}$.
+Define ${\bf s}^{\prime}$ such that
+
+* $s^{\prime}_i = s_i$ for $n \neq i \neq M$
+* $s^{\prime}_n = s^{\star}$
+* $s^{\prime}_M = s_M + \Delta$, where
+$\Delta = s_n - s^{\star} > 0$
+
+We claim that $AUC_{\bf s} > AUC_{ {\bf s}^{\prime}}$.
+
+Proof:
+$$AUC_{\bf s} - AUC_{ {\bf s}^{\prime}}
+= (1 - s_n)s_n + (1 - s_M)s_M
+-  (1 - s_n + \Delta) (s_n - \Delta)
+- (1 - s_M - \Delta)(s_M + \Delta)
 $$
-\psi_L(s) = \left( (M -1) s (1 - s ) + (1 - (M-1) s)(M-1)s \right)
-$$
-Observe that $lim_{s \rightarrow 0} \psi(s) \rightarrow 0$.
+This simplifies to
+$2 \Delta (s_M − s_n + \Delta)0$. This is greater than 0 since $s_M > s_n$.
+
+Now consider an arbitrary segment configuration of $M$ segments. We claim that its
+AUC will be at least as large as the configuration with
+$M -1$ segments of size $s^{\star}$ and one segment of size
+$s_M = 1 - (M-1)s^{\star}$,
+assuming that $s_M > s^{\star}$.
+From the lemma, can move parts of segments larger than $s^{\star}$
+to $s_M$ and reduce AUC.
+Thus, a minimal AUC is the configuration described above.
