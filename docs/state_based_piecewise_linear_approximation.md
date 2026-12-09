@@ -8,7 +8,7 @@ Our state is the vector of species concentrations. The plot of state transitions
 
 A **linear phase space domain** (hereafter, just **domain**) is a subspace of the state space (the set of all state values) in which state transitions can be approximated well by a system of linear differential equations. One way to construct a domain is to do a piecewise linear fit in time, and then characterize the subset of state space for each time segment. Our characterization is the path through state space for the segment. In our work, a domain is specified by: (a) its initial conditions; (b) its path through state space; and (c) the time increment for each step in the path.
 
-## Efficient search for proximal state instances
+## Efficient search for nearest neighbor states
 
 We expect to have a very large number of state instances (e.g., $\approx 10^6$) and many thousands of domains for each model. This is due to having (a) many time courses with different initial conditions and (b) a large number of segments in each time course.
 
@@ -23,7 +23,7 @@ At time $t$ with the current state $s_t$, estimate the next state $s_{t+1}$.
 
     Let S_nn is the set of all nn-states
     S_p is empty set (predictions for next state)
-    For s in S_nn
+    For s_t in S_nn
         Let D be the domain for s
         Let s0 be the initial conditions for D
         Let t_s be the time at which s occurs in D
