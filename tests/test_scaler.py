@@ -15,7 +15,7 @@ IGNORE_TESTS = False
 # ---------------------------------------------------------------------------
 # Shared fixture
 #
-# std([1,3,5], ddof=1) = 2.0   std([2,4,6], ddof=1) = 2.0   std([10,20,30], ddof=1) = 10.0
+# mean([1,3,5]) = 3.0   mean([2,4,6]) = 4.0   mean([10,20,30]) = 20.0
 # ---------------------------------------------------------------------------
 
 _DF = pd.DataFrame({
@@ -24,7 +24,7 @@ _DF = pd.DataFrame({
     'S3': [10.0, 20.0, 30.0],
 })
 
-_SIGMA = {'S1': 2.0, 'S2': 2.0, 'S3': 10.0}
+_MU = {'S1': 3.0, 'S2': 4.0, 'S3': 20.0}
 
 
 # ---------------------------------------------------------------------------
@@ -32,21 +32,21 @@ _SIGMA = {'S1': 2.0, 'S2': 2.0, 'S3': 10.0}
 class TestScalerConstructor(unittest.TestCase):
     """Constructor sets _scale_arr and _scaling_dct correctly."""
 
-    def test_scale_arr_equals_col_stds(self) -> None:
-        """_scale_arr holds per-column std (ddof=1)."""
+    def test_scale_arr_equals_col_means(self) -> None:
+        """_scale_arr holds per-column mean."""
         if IGNORE_TESTS:
             return
         s = Scaler(_DF)
-        expected = np.std(_DF.values, axis=0, ddof=1)
+        expected = np.mean(_DF.values, axis=0)
         np.testing.assert_allclose(s._scale_arr, expected)
 
-    def test_scaling_dct_maps_names_to_stds(self) -> None:
-        """_scaling_dct maps each column name to its std."""
+    def test_scaling_dct_maps_names_to_means(self) -> None:
+        """_scaling_dct maps each column name to its mean."""
         if IGNORE_TESTS:
             return
         s = Scaler(_DF)
-        for name, sigma in _SIGMA.items():
-            self.assertAlmostEqual(s._scaling_dct[name], sigma)
+        for name, mu in _MU.items():
+            self.assertAlmostEqual(s._scaling_dct[name], mu)
 
     def test_null_scaler_scale_arr_is_ones(self) -> None:
         """is_null_scaler=True sets _scale_arr to all ones."""
@@ -63,29 +63,29 @@ class TestScalerConstructor(unittest.TestCase):
         for v in s._scaling_dct.values():
             self.assertEqual(v, 1.0)
 
-    def test_constant_column_fallback_to_inverse_mean(self) -> None:
-        """A constant column (std=0) uses 1/col_mean as scale."""
+    def test_constant_column_uses_mean_as_scale(self) -> None:
+        """A constant column uses its mean as the scale factor."""
         if IGNORE_TESTS:
             return
         df = pd.DataFrame({'A': [5.0, 5.0, 5.0], 'B': [1.0, 3.0, 5.0]})
         s = Scaler(df)
-        self.assertAlmostEqual(s._scaling_dct['A'], 1.0 / 5.0)
+        self.assertAlmostEqual(s._scaling_dct['A'], 5.0)
 
     def test_constant_zero_column_fallback_to_one(self) -> None:
-        """A constant-zero column (std=0, mean=0) uses scale=1.0."""
+        """A constant-zero column (mean=0) uses scale=1.0."""
         if IGNORE_TESTS:
             return
         df = pd.DataFrame({'A': [0.0, 0.0, 0.0], 'B': [1.0, 3.0, 5.0]})
         s = Scaler(df)
         self.assertAlmostEqual(s._scaling_dct['A'], 1.0)
 
-    def test_constant_cols_identifies_zero_std_columns(self) -> None:
-        """_constant_cols contains exactly the columns with zero std."""
+    def test_constant_cols_identifies_near_zero_mean_columns(self) -> None:
+        """_constant_cols contains exactly the columns with near-zero mean."""
         if IGNORE_TESTS:
             return
         df = pd.DataFrame({'A': [5.0, 5.0, 5.0], 'B': [1.0, 3.0, 5.0]})
         s = Scaler(df)
-        self.assertEqual(s._constant_cols, frozenset({'A'}))
+        self.assertEqual(s._constant_cols, frozenset())
 
     def test_constant_cols_empty_for_variable_data(self) -> None:
         """_constant_cols is empty when all columns have nonzero std."""
@@ -104,18 +104,18 @@ class TestScalerConstructor(unittest.TestCase):
 
 
 class TestScalerNormalize(unittest.TestCase):
-    """normalize() divides each column by its std."""
+    """normalize() divides each column by its mean."""
 
     def setUp(self) -> None:
         self.s = Scaler(_DF)
 
     def test_normalize_divides_by_scale(self) -> None:
-        """normalize(X) returns X / sigma for each column."""
+        """normalize(X) returns X / mean for each column."""
         if IGNORE_TESTS:
             return
         X = np.array([[1.0, 2.0, 10.0]])
         result = self.s.normalize(X)
-        expected = np.array([[1.0 / 2.0, 2.0 / 2.0, 10.0 / 10.0]])
+        expected = np.array([[1.0 / 3.0, 2.0 / 4.0, 10.0 / 20.0]])
         np.testing.assert_allclose(result, expected)
 
     def test_normalize_shape_preserved(self) -> None:
@@ -130,7 +130,7 @@ class TestScalerNormalize(unittest.TestCase):
         if IGNORE_TESTS:
             return
         result = self.s.normalize(np.array([]))
-        expected = _DF.values / np.std(_DF.values, axis=0, ddof=1)
+        expected = _DF.values / np.mean(_DF.values, axis=0)
         np.testing.assert_allclose(result, expected)
 
     def test_null_scaler_normalize_is_identity(self) -> None:
@@ -143,7 +143,7 @@ class TestScalerNormalize(unittest.TestCase):
 
 
 class TestScalerDenormalize(unittest.TestCase):
-    """denormalize() multiplies each column by its std."""
+    """denormalize() multiplies each column by its mean."""
 
     def setUp(self) -> None:
         self.s = Scaler(_DF)
@@ -161,12 +161,12 @@ class TestScalerDenormalize(unittest.TestCase):
 
 
     def test_denormalize_multiplies_by_scale(self) -> None:
-        """denormalize(Z) returns Z * sigma for each column."""
+        """denormalize(Z) returns Z * mean for each column."""
         if IGNORE_TESTS:
             return
         Z = np.array([[0.5, 1.0, 1.0]])
         result = self.s.denormalize(Z)
-        expected = np.array([[0.5 * 2.0, 1.0 * 2.0, 1.0 * 10.0]])
+        expected = np.array([[0.5 * 3.0, 1.0 * 4.0, 1.0 * 20.0]])
         np.testing.assert_allclose(result, expected)
 
     def test_roundtrip(self) -> None:
@@ -187,7 +187,7 @@ class TestScalerDenormalize(unittest.TestCase):
 
 
 class TestScalerDenormalizeCoordinate(unittest.TestCase):
-    """denormalizeCoordinate applies c = c' * sigma_i / product(sigma_j^p_j)."""
+    """denormalizeCoordinate applies c = c' * mu_i / product(mu_j^p_j)."""
 
     def setUp(self) -> None:
         self.s = Scaler(_DF)
@@ -197,60 +197,60 @@ class TestScalerDenormalizeCoordinate(unittest.TestCase):
     # ------------------------------------------------------------------
 
     def test_constant_term(self) -> None:
-        """factor_str='1': c = c' * sigma_i."""
+        """factor_str='1': c = c' * mu_i."""
         if IGNORE_TESTS:
             return
-        # sigma_S2 = 2.0; c' = 3.0 -> c = 3.0 * 2.0 / 1.0 = 6.0
+        # mu_S2 = 4.0; c' = 3.0 -> c = 3.0 * 4.0 / 1.0 = 12.0
         result = self.s.denormalizeCoordinate('S2', '1', 3.0)
-        self.assertAlmostEqual(result, 6.0)
+        self.assertAlmostEqual(result, 12.0)
 
     def test_linear_same_species(self) -> None:
-        """factor_str='S2' with state_variable='S2': sigma_i / sigma_j cancels."""
+        """factor_str='S2' with state_variable='S2': mu_i / mu_j cancels."""
         if IGNORE_TESTS:
             return
-        # sigma_S2=2.0; c' * 2.0 / 2.0 = c'
+        # mu_S2=4.0; c' * 4.0 / 4.0 = c'
         result = self.s.denormalizeCoordinate('S2', 'S2', 3.0)
         self.assertAlmostEqual(result, 3.0)
 
     def test_linear_other_species(self) -> None:
-        """factor_str='S1', state_variable='S2': c = c' * sigma_S2 / sigma_S1."""
+        """factor_str='S1', state_variable='S2': c = c' * mu_S2 / mu_S1."""
         if IGNORE_TESTS:
             return
-        # sigma_S1=2.0, sigma_S2=2.0; c = 3.0 * 2.0 / 2.0 = 3.0
+        # mu_S1=3.0, mu_S2=4.0; c = 3.0 * 4.0 / 3.0 = 4.0
         result = self.s.denormalizeCoordinate('S2', 'S1', 3.0)
-        self.assertAlmostEqual(result, 3.0)
+        self.assertAlmostEqual(result, 4.0)
 
     def test_linear_different_scales(self) -> None:
-        """factor_str='S3', state_variable='S1': c = c' * sigma_S1 / sigma_S3."""
+        """factor_str='S3', state_variable='S1': c = c' * mu_S1 / mu_S3."""
         if IGNORE_TESTS:
             return
-        # sigma_S1=2.0, sigma_S3=10.0; c = 5.0 * 2.0 / 10.0 = 1.0
+        # mu_S1=3.0, mu_S3=20.0; c = 5.0 * 3.0 / 20.0 = 0.75
         result = self.s.denormalizeCoordinate('S1', 'S3', 5.0)
-        self.assertAlmostEqual(result, 1.0)
+        self.assertAlmostEqual(result, 0.75)
 
     def test_quadratic_term(self) -> None:
-        """factor_str='S1^2': c = c' * sigma_i / sigma_S1^2."""
+        """factor_str='S1^2': c = c' * mu_i / mu_S1^2."""
         if IGNORE_TESTS:
             return
-        # sigma_S1=2.0, sigma_S2=2.0; c = 3.0 * 2.0 / 4.0 = 1.5
+        # mu_S1=3.0, mu_S2=4.0; c = 3.0 * 4.0 / 9.0 = 4/3 ≈ 1.333...
         result = self.s.denormalizeCoordinate('S2', 'S1^2', 3.0)
-        self.assertAlmostEqual(result, 1.5)
+        self.assertAlmostEqual(result, 4.0 / 3.0)
 
     def test_cross_term(self) -> None:
-        """factor_str='S1 S2': c = c' * sigma_i / (sigma_S1 * sigma_S2)."""
+        """factor_str='S1 S2': c = c' * mu_i / (mu_S1 * mu_S2)."""
         if IGNORE_TESTS:
             return
-        # sigma_S1=2, sigma_S2=2, sigma_S3=10; c = 5.0 * 10.0 / (2.0 * 2.0) = 12.5
+        # mu_S1=3, mu_S2=4, mu_S3=20; c = 5.0 * 20.0 / (3.0 * 4.0) = 100/12 ≈ 8.333...
         result = self.s.denormalizeCoordinate('S3', 'S1 S2', 5.0)
-        self.assertAlmostEqual(result, 12.5)
+        self.assertAlmostEqual(result, 100.0 / 12.0)
 
     def test_mixed_quadratic_cross_term(self) -> None:
-        """factor_str='S1^2 S2': c = c' * sigma_i / (sigma_S1^2 * sigma_S2)."""
+        """factor_str='S1^2 S2': c = c' * mu_i / (mu_S1^2 * mu_S2)."""
         if IGNORE_TESTS:
             return
-        # sigma_S1=2, sigma_S2=2, sigma_S3=10; c = 4.0 * 10.0 / (4.0 * 2.0) = 5.0
+        # mu_S1=3, mu_S2=4, mu_S3=20; c = 4.0 * 20.0 / (9.0 * 4.0) = 80/36 ≈ 2.222...
         result = self.s.denormalizeCoordinate('S3', 'S1^2 S2', 4.0)
-        self.assertAlmostEqual(result, 5.0)
+        self.assertAlmostEqual(result, 80.0 / 36.0)
 
     def test_null_scaler_returns_value_unchanged(self) -> None:
         """is_null_scaler=True: denormalizeCoordinate is an identity."""
@@ -264,9 +264,9 @@ class TestScalerDenormalizeCoordinate(unittest.TestCase):
     # Round-trip tests
     #
     # Forward direction (normalizeCoordinate):
-    #   c' = c * Π_j sigma_j^{p_j} / sigma_i
+    #   c' = c * Π_j mu_j^{p_j} / mu_i
     # Inverse (denormalizeCoordinate):
-    #   c  = c' * sigma_i / Π_j sigma_j^{p_j}
+    #   c  = c' * mu_i / Π_j mu_j^{p_j}
     # ------------------------------------------------------------------
 
     def _normalize_coord(self, state_var: str, factor_str: str, c: float) -> float:
@@ -321,51 +321,51 @@ class TestScalerDenormalizeCoordinate(unittest.TestCase):
 class TestScalerNormalizeThreshold(unittest.TestCase):
     """normalizeThreshold returns the per-coefficient normalized-space threshold.
 
-    Formula: threshold_norm = tau * Π(sigma_j^p_j) / sigma_i
+    Formula: threshold_norm = tau * Π(mu_j^p_j) / mu_i
     so that |c_norm| < threshold_norm  iff  |c_physical| < tau.
     """
 
     def setUp(self) -> None:
-        self.s = Scaler(_DF)  # sigma: S1=2, S2=2, S3=10
+        self.s = Scaler(_DF)  # mu: S1=3, S2=4, S3=20
 
     def test_constant_term(self) -> None:
-        """factor_str='1': threshold_norm = tau / sigma_i."""
+        """factor_str='1': threshold_norm = tau / mu_i."""
         if IGNORE_TESTS:
             return
-        # tau / sigma_S2 = 1.0 / 2.0 = 0.5
+        # tau / mu_S2 = 1.0 / 4.0 = 0.25
         result = self.s.normalizeThreshold('S2', '1', 1.0)
-        self.assertAlmostEqual(result, 0.5)
+        self.assertAlmostEqual(result, 0.25)
 
     def test_linear_same_species(self) -> None:
-        """factor_str='S2', state_variable='S2': sigma cancels, threshold_norm = tau."""
+        """factor_str='S2', state_variable='S2': mu cancels, threshold_norm = tau."""
         if IGNORE_TESTS:
             return
         result = self.s.normalizeThreshold('S2', 'S2', 1.0)
         self.assertAlmostEqual(result, 1.0)
 
     def test_linear_different_scales(self) -> None:
-        """factor_str='S3', state_variable='S1': threshold_norm = tau * sigma_S3 / sigma_S1."""
+        """factor_str='S3', state_variable='S1': threshold_norm = tau * mu_S3 / mu_S1."""
         if IGNORE_TESTS:
             return
-        # 1.0 * 10.0 / 2.0 = 5.0
+        # 1.0 * 20.0 / 3.0 ≈ 6.667
         result = self.s.normalizeThreshold('S1', 'S3', 1.0)
-        self.assertAlmostEqual(result, 5.0)
+        self.assertAlmostEqual(result, 20.0 / 3.0)
 
     def test_quadratic_term(self) -> None:
-        """factor_str='S1^2': threshold_norm = tau * sigma_S1^2 / sigma_S2."""
+        """factor_str='S1^2': threshold_norm = tau * mu_S1^2 / mu_S2."""
         if IGNORE_TESTS:
             return
-        # 1.0 * 4.0 / 2.0 = 2.0
+        # 1.0 * 9.0 / 4.0 = 2.25
         result = self.s.normalizeThreshold('S2', 'S1^2', 1.0)
-        self.assertAlmostEqual(result, 2.0)
+        self.assertAlmostEqual(result, 2.25)
 
     def test_cross_term(self) -> None:
-        """factor_str='S1 S2': threshold_norm = tau * sigma_S1 * sigma_S2 / sigma_S3."""
+        """factor_str='S1 S2': threshold_norm = tau * mu_S1 * mu_S2 / mu_S3."""
         if IGNORE_TESTS:
             return
-        # 1.0 * 2.0 * 2.0 / 10.0 = 0.4
+        # 1.0 * 3.0 * 4.0 / 20.0 = 0.6
         result = self.s.normalizeThreshold('S3', 'S1 S2', 1.0)
-        self.assertAlmostEqual(result, 0.4)
+        self.assertAlmostEqual(result, 0.6)
 
     def test_null_scaler_returns_unchanged(self) -> None:
         """is_null_scaler=True: normalizeThreshold returns physical_threshold unchanged."""

@@ -1,6 +1,6 @@
 # State Based Piecewise Linear Approximations
 
-Chemical reaction networks are often modelled as a system of nonlinear differential equations that predict species concentrations over time. The theory for such nonlinear systems is limited in terms of identifying the cause of quantitative behaviors (e.g., settling times, initial transients) and qualitative behaviors (stability, oscillations). For this reason, it is often desirable to create a piecewise linear approximation (**PLA**) to the nonlinear system.
+Chemical reaction networks are often modelled as a system of nonlinear differential equations that predict species concentrations over time. In contrast to **linear systems of differential equations (LSD)**, nonlinear systems are more difficult to analyze characteristics such as settling times, initial transients, stability, oscillations. For this reason, it is often desirable to create a piecewise linear approximation (**PLA**) to the nonlinear system.
 
 This document describes an approach to constructing PLAs. One approach is to segment the time course so that within each segment a system of linear differential equations provides an accurate approximation of the true trajectory. However, such an approach does not generalize well when considering sensitivity to initial conditions. Thus, instead of constructing predictions based on position in the time course, we focus on the state space. By **state space**, we mean the vector of chemical concentrations at each time point.
 
@@ -8,15 +8,13 @@ This document describes an approach to constructing PLAs. One approach is to seg
 
 As noted above, state is the vector of species concentrations. A state trajectory is the sequence of state values observed over a time interval. The subspace in which these are observed is the **phase space** for that time interval.
 
-A **linear phase space domain** (hereafter, just **domain**) is a subspace of the *state space* in which state transitions are accurately approximated by a system of linear differential equations. To construct domains, we assume that there is one or more set of training data (e.g., simulations with different initial conditions).Our approach constructs domains from training data in two steps: (1) use the training data to build piecewise linear fits in time, and (2) transform the time-based segments into state-based domains. This characterization includes: (a) the initial conditions for the domain; (b) its path through state space; and (c) the time increment for each step in the path.
-
-After initial construction, it may be that some domains are nearly coincident with one or more other domain in terms of the state space curve and initial conditions. These domains can be merged.
+A **linear domain** in phase space is a trajectory of the system that is well approximated by an LSD. Linear domains are identified using training data to construct piecewise linear functions, where the pieces or **segments* are regions in time where the system is close to linear. A linear domain is constructed with: (a) its initial conditions; (b) Jacobian; (c) forcing vector; (d) end time; (e) a hypercube in state space that contains the trajectory. The latter is used to efficiently find linear domains that contain a current state for which prediction is done. After initial construction, it may be that some domains are nearly coincident with one or more other domain in terms of the state space curve and initial conditions. These domains can be merged.
 
 ## Efficient search for nearest neighbor states
 
 We expect to have a very large number of state instances (e.g., $\approx 10^6$) and many thousands of domains for each model. This is due to having (a) many time courses with different initial conditions and (b) a large number of segments in each time course.
 
-In the prediction task, we are given a **current state** and asked to estimate the **next state**. To do this, we need to find a **nearest neighbor state**, hereafter **nn-state**, to the current state. *Nearness* will be evaluated using Eucledean distance on normalized values of state variables (since these can vary by many decimal orders of magnitude).
+In the prediction task, we are given a **current state** and asked to estimate the **next state**. To do this, we need to find a **nearest neighbor state**, hereafter **nn-state**, to the current state. *Nearness* will be evaluated using Eucledean distance on normalized values (divide by the mean) of state variables (since these can vary by many decimal orders of magnitude).
 We use the time position of the nn-state on the curve within the domain and the initial conditions of the domain in which it resides to construct a time based prediction for the next state. Note that there may be more than one nn-state.
 
 How do we efficiently find nn-states? We propose that for each domain there is an enclosing hypercube. So, the first step for locating nn-states is to find which hypercubes include the current state. Note that this can be generalized if necessary so that a single domain is enclosed in multiple hypercubes. One way to construct such a hypercube is by constructing a decision tree.

@@ -19,7 +19,7 @@ class Scaler(object):
         # Scale
         self._constant_cols: frozenset[str] = frozenset()
         if not self._is_null_scaler:
-            self._scale_arr = np.std(self._matrix_arr, axis=0, ddof=1)
+            self._scale_arr = np.mean(self._matrix_arr, axis=0)
             col_means = np.mean(self._matrix_arr, axis=0)
             constant: list[str] = []
             for icol in range(self._num_col):
