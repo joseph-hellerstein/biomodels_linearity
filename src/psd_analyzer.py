@@ -204,7 +204,8 @@ class PSDAnalyzer:
             is_force_update: bool = False,
             zip_path: Optional[str] = BESTMODEL_ZIP_PATH,
             ) -> pd.DataFrame:
-        """Create the best PSD models for all models meeting the minimum accuracy threshold.
+        """Create the best PSD models for all models meeting the minimum accuracy threshold
+        from models constructed previously.
 
         Models with no prediction meeting the accuracy threshold are skipped and
         reported via a warning; they do not appear in the result.

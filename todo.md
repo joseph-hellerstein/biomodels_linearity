@@ -1,5 +1,6 @@
 # TO DO
 
+1. Implement psd_scaling_analyzer. Include plot of expected vs. actual
 1. Verify rate_law_analyzer
 1. Review data_provenance.md and change data as needed.
 
